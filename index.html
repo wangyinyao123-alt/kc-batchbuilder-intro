@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>KC 批量建库工具 · 功能介绍</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet" />
+<style>
+  button, [role="button"], select, summary { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+  :root{
+    --bench:#E7E9E4;
+    --paper:#FFFFFF;
+    --ink:#202B2E;
+    --ink2:#546164;
+    --line:#C9CFC9;
+    --wave:#7d8b84;
+    --orange:#C75B1E;
+    --green:#3E6B4F;
+    --red:#A93226;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+    --sans: "MiSans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    --serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bench);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--orange); color:#fff; }
+
+  .wrap{ max-width:920px; margin:0 auto; padding:0 20px 72px; }
+
+  /* ---------- 首屏 ---------- */
+  .hero{ position:relative; padding:64px 0 8px; overflow:hidden; }
+  .hero-wave{ position:absolute; left:0; right:0; bottom:0; top:0; pointer-events:none; }
+  .hero-inner{ position:relative; }
+  .hero h1{
+    font-family:var(--serif); font-weight:900;
+    font-size:clamp(34px, 6vw, 54px); line-height:1.25; letter-spacing:.01em;
+    margin:0 0 18px;
+  }
+  .hero .claim{
+    font-size:clamp(17px, 2.6vw, 21px); line-height:1.6; color:var(--ink);
+    max-width:34em; margin:0 0 14px; font-weight:600;
+  }
+  .hero .sub{ color:var(--ink2); max-width:38em; margin:0 0 22px; }
+  .meta{
+    font-family:var(--mono); font-size:13px; color:var(--ink2);
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    padding:10px 0; display:flex; flex-wrap:wrap; gap:6px 28px;
+  }
+  .meta b{ color:var(--ink); font-weight:600; }
+
+  /* 流水线五工位 —— 全页唯一的强调 */
+  .line-label{ margin:40px 0 12px; color:var(--ink2); font-size:14px; position:relative; }
+  .pipeline{ display:flex; align-items:stretch; gap:0; position:relative; z-index:1; }
+  .station{
+    flex:1 1 0; background:var(--paper); padding:16px 14px 14px;
+    position:relative; min-width:0;
+  }
+  .station + .station{ margin-left:22px; }
+  .station::after{
+    content:""; position:absolute; top:50%; right:-22px; width:22px; height:1px; background:var(--ink2);
+  }
+  .station:last-child::after{ display:none; }
+  .station .no{ font-family:var(--mono); font-size:12px; color:var(--ink2); display:flex; align-items:center; gap:7px; }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--line); flex:none; }
+  .station .nm{ font-weight:700; font-size:17px; margin-top:6px; }
+  .station .ds{ font-size:13px; color:var(--ink2); line-height:1.55; margin-top:2px; }
+  .station.run{ background:var(--orange); color:#fff; }
+  .station.run .no, .station.run .ds{ color:#fff; opacity:.85; }
+  .station.run .dot{ background:#fff; }
+  .station.done .dot{ background:var(--green); }
+
+  /* ---------- 纸片 ---------- */
+  .sheet{
+    background:var(--paper); margin-top:28px;
+    padding:34px 38px 38px 58px; position:relative;
+  }
+  .holes{ position:absolute; left:20px; top:0; bottom:0; width:10px; }
+  .holes i{
+    position:absolute; left:0; width:10px; height:10px; border-radius:50%;
+    background:var(--bench); border:1px solid var(--line); display:block;
+  }
+  .holes i:nth-child(1){ top:36px; }
+  .holes i:nth-child(2){ top:50%; margin-top:-5px; }
+  .holes i:nth-child(3){ bottom:36px; }
+
+  .sec-head{ display:flex; align-items:baseline; gap:16px; margin-bottom:8px; }
+  .sec-no{ font-family:var(--mono); font-size:13px; color:var(--ink2); flex:none; padding-top:4px; }
+  h2{ font-size:23px; font-weight:700; margin:0; line-height:1.4; }
+  h2.serif{ font-family:var(--serif); font-weight:900; font-size:27px; }
+  .sec-lede{ color:var(--ink2); margin:6px 0 18px; max-width:40em; }
+  h3{ font-size:17px; font-weight:700; margin:26px 0 8px; }
+  h3:first-of-type{ margin-top:14px; }
+  p{ margin:0 0 12px; }
+  ul{ margin:0 0 14px; padding-left:1.25em; }
+  li{ margin-bottom:7px; }
+  li::marker{ color:var(--ink2); }
+  strong{ font-weight:700; }
+  code, .mono{ font-family:var(--mono); font-size:.88em; }
+  code{ background:var(--bench); padding:1px 5px; word-break:break-all; }
+
+  /* 痛点行 */
+  .pains{ border-top:1px solid var(--line); }
+  .pain{ display:flex; gap:16px; padding:13px 0; border-bottom:1px solid var(--line); align-items:baseline; }
+  .pain .pn{ font-family:var(--mono); font-size:12px; color:var(--ink2); flex:none; }
+  .pain p{ margin:0; }
+  .verdict{ margin-top:18px; font-size:17px; }
+  .verdict .flow{ font-family:var(--mono); font-size:14px; color:var(--ink2); display:block; margin-top:6px; }
+
+  /* 功能一览：台账行 */
+  .ledger{ border-top:1px solid var(--line); }
+  .lrow{
+    display:flex; gap:18px; align-items:baseline; padding:13px 0;
+    border-bottom:1px solid var(--line); text-decoration:none; color:var(--ink);
+  }
+  a.lrow:hover .lt{ text-decoration:underline; text-underline-offset:4px; }
+  .lrow .ln{ font-family:var(--mono); font-size:12px; color:var(--ink2); flex:none; width:30px; }
+  .lrow .lt{ font-weight:700; flex:none; width:11.5em; }
+  .lrow .lv{ color:var(--ink2); flex:1; }
+
+  /* 截图占位画框 */
+  .frame{
+    border:1px solid var(--line); margin:16px 0 20px; position:relative;
+    padding:26px 18px 16px 44px; background:var(--paper);
+  }
+  .frame .holes{ left:14px; }
+  .frame .holes i{ width:8px; height:8px; }
+  .frame .holes i:nth-child(1){ top:14px; }
+  .frame .holes i:nth-child(2){ top:50%; margin-top:-4px; }
+  .frame .holes i:nth-child(3){ bottom:14px; }
+  .frame .cap{ color:var(--ink2); font-size:14px; }
+  .frame .cap .mono{ display:block; margin-top:2px; font-size:12.5px; }
+  .frame .stage{
+    height:86px; margin-top:12px;
+    background:
+      repeating-linear-gradient(to right, transparent 0 23px, rgba(125,139,132,.28) 23px 24px);
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+
+  /* 表格 */
+  table{ border-collapse:collapse; width:100%; margin:14px 0 18px; font-size:15px; }
+  th, td{ text-align:left; padding:10px 12px 10px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  th{ font-weight:700; border-bottom:1px solid var(--ink2); }
+  td .mono{ white-space:nowrap; }
+
+  /* 代码 / 报错块 */
+  pre{
+    font-family:var(--mono); font-size:13.5px; line-height:1.7;
+    background:var(--ink); color:#EDEFEA; padding:18px 20px; overflow-x:auto;
+    margin:14px 0 18px; white-space:pre-wrap; word-break:break-word;
+  }
+  pre .r{ color:#E8A184; }
+
+  /* 聚合组色条示意 */
+  .agg{ border-top:1px solid var(--line); margin:14px 0 18px; }
+  .agg-row{ display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14.5px; }
+  .agg-bar{ width:4px; align-self:stretch; flex:none; }
+  .agg-tag{ font-size:12px; border:1px solid currentColor; padding:0 6px; line-height:1.9; flex:none; }
+  .agg-row .mono{ color:var(--ink2); font-size:12.5px; margin-left:auto; text-align:right; }
+
+  /* GUID 面板示意 */
+  .guidbox{ border:1px solid var(--line); margin:14px 0 18px; }
+  .guid-head{ display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); font-size:14px; }
+  .guid-head .mono{ color:var(--ink2); font-size:12.5px; }
+  .guid-row{ display:flex; gap:14px; align-items:baseline; padding:9px 16px; border-bottom:1px solid var(--line); font-size:14px; }
+  .guid-row:last-child{ border-bottom:none; }
+  .guid-row .mono{ color:var(--ink2); font-size:12.5px; margin-left:auto; text-align:right; word-break:break-all; }
+  .st{ font-size:12px; flex:none; display:inline-flex; align-items:center; gap:6px; }
+  .st i{ width:7px; height:7px; border-radius:50%; display:inline-block; }
+  .st.ok i{ background:var(--green); }
+  .st.skip i{ background:var(--ink2); }
+
+  /* 工作流 */
+  .flowsteps{ border-top:1px solid var(--line); }
+  .fstep{ display:flex; gap:18px; padding:14px 0; border-bottom:1px solid var(--line); align-items:baseline; }
+  .fstep .fn{
+    font-family:var(--serif); font-weight:900; font-size:22px; flex:none; width:34px; line-height:1.2;
+  }
+  .fstep .ft{ font-weight:700; flex:none; width:8em; }
+  .fstep .fd{ color:var(--ink2); }
+
+  /* 红线 */
+  .redline{ border-top:1px solid var(--line); }
+  .redline li::marker{ color:var(--red); }
+
+  /* 安装步骤 */
+  ol.steps{ margin:0 0 14px; padding-left:1.4em; }
+  ol.steps li{ margin-bottom:9px; }
+  .env{ border-top:1px solid var(--line); padding-top:14px; color:var(--ink2); font-size:14.5px; }
+
+  /* FAQ */
+  details{ border-bottom:1px solid var(--line); }
+  details:first-of-type{ border-top:1px solid var(--line); }
+  summary{
+    cursor:pointer; font-weight:700; padding:13px 28px 13px 0; position:relative;
+    list-style:none; display:flex; align-items:center;
+  }
+  summary::-webkit-details-marker{ display:none; }
+  summary::after{
+    content:"+"; position:absolute; right:2px; font-family:var(--mono); font-weight:400; color:var(--ink2); font-size:18px;
+  }
+  details[open ] summary::after{ content:"–"; }
+  details .a{ padding:0 0 16px; color:var(--ink2); max-width:42em; }
+  details .a code{ color:var(--ink); }
+
+  footer{ margin-top:44px; text-align:left; }
+  footer .sign{ font-family:var(--serif); font-weight:900; font-size:20px; }
+  footer .fmeta{ font-family:var(--mono); font-size:12.5px; color:var(--ink2); margin-top:8px; }
+
+  /* 一次入场 */
+  @keyframes rise{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:none;} }
+  .hero-inner, .pipeline, .line-label{ animation:rise .7s ease both; }
+  .pipeline{ animation-delay:.15s; }
+  .line-label{ animation-delay:.1s; }
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{ animation:none !important; transition:none !important; }
+    html{ scroll-behavior:auto; }
+  }
+
+  @media (max-width:680px){
+    .wrap{ padding:0 14px 60px; }
+    .hero{ padding-top:44px; }
+    .pipeline{ flex-direction:column; gap:10px; }
+    .station + .station{ margin-left:0; }
+    .station::after{ display:none; }
+    .sheet{ padding:28px 20px 30px 42px; }
+    .holes{ left:13px; }
+    .lrow{ flex-wrap:wrap; gap:2px 12px; }
+    .lrow .lt{ width:auto; }
+    .lrow .lv{ flex-basis:100%; padding-left:42px; }
+    .fstep{ flex-wrap:wrap; gap:2px 12px; }
+    .fstep .fd{ flex-basis:100%; padding-left:46px; }
+    .guid-row{ flex-wrap:wrap; }
+    .guid-row .mono{ margin-left:0; text-align:left; }
+    .agg-row{ flex-wrap:wrap; }
+    .agg-row .mono{ margin-left:0; text-align:left; }
+    table{ font-size:14px; }
+    td .mono{ white-space:normal; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 首屏 -->
+  <header class="hero">
+    <svg class="hero-wave" id="wave" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="hero-inner">
+      <h1>KC 批量建库工具</h1>
+      <p class="claim">把「一支文档团队一整天的 KC 建库工作」压缩成「几次点击」。</p>
+      <p class="sub">本地文件 → 批量预检 → 一键执行 → GUID 回读。截图、Topic、Map、Pub 的重复建库劳动，全部交给流水线，全程留痕、全程可回滚。</p>
+      <div class="meta">
+        <span>适用版本 <b>V1.0.0</b></span>
+        <span>平台 <b>Windows x64</b></span>
+        <span>安装包 <b>KC-BatchBuilder-1.0.0-win-x64-setup.exe</b></span>
+      </div>
+    </div>
+    <p class="line-label">一条流水线，五个工位 —— 从需求分析表进，到导出成品出。</p>
+    <div class="pipeline" role="img" aria-label="流水线五工位：需求表、Map、Topic、Pub、导出，其中 Topic 工位正在运行">
+      <div class="station done"><div class="no"><span class="dot"></span>工位 01</div><div class="nm">需求表</div><div class="ds">xlsx 需求分析表作为整批任务的输入</div></div>
+      <div class="station done"><div class="no"><span class="dot"></span>工位 02</div><div class="nm">Map</div><div class="ds">目录骨架先行，层级在这里定型</div></div>
+      <div class="station run"><div class="no"><span class="dot"></span>工位 03 · 运行中</div><div class="nm">Topic</div><div class="ds">批量建 Topic、修 DTD、回读 GUID</div></div>
+      <div class="station"><div class="no"><span class="dot"></span>工位 04</div><div class="nm">Pub</div><div class="ds">挂接聚合后组装成 Publication</div></div>
+      <div class="station"><div class="no"><span class="dot"></span>工位 05</div><div class="nm">导出</div><div class="ds">内容树清单与文件批量导出</div></div>
+    </div>
+  </header>
+
+  <!-- 一、解决什么问题 -->
+  <section class="sheet">
+    <span class="holes"><i></i><i></i><i></i></span>
+    <div class="sec-head"><span class="sec-no">一</span><h2>这个工具解决什么问题</h2></div>
+    <p class="sec-lede">KC（Knowledge Center）内容管理系统建库的日常，充满了重复劳动：</p>
+    <div class="pains">
+      <div class="pain"><span class="pn">痛点 1</span><p>几十张截图要一张张上传、选目录，传完再抄 GUID 回来核对</p></div>
+      <div class="pain"><span class="pn">痛点 2</span><p>Topic XML 上传后被 DTD 校验一次次打回，报错是英文堆栈，看不懂错在哪一行</p></div>
+      <div class="pain"><span class="pn">痛点 3</span><p>建完的 Topic 要手工挂到 Map 下排层级，发布聚合要手工补 <code>chunk</code> / <code>toc</code> 属性</p></div>
+      <div class="pain"><span class="pn">痛点 4</span><p>需求分析表搭 Pub，几十个章节对象一个个新建、填字段、挂接</p></div>
+    </div>
+    <p class="verdict"><strong>KC 批量建库工具把这些全部自动化。</strong>
+      <span class="flow">本地文件 → 批量预检 → 一键执行 → GUID 回读 · 全程留痕 · 全程可回滚</span>
+    </p>
+  </section>
+
+  <!-- 二、核心功能一览 -->
+  <section class="sheet">
+    <span class="holes"><i></i><i></i><i></i></span>
+    <div class="sec-head"><span class="sec-no">二</span><h2>核心功能一览</h2></div>
+    <p class="sec-lede">八个模块，点任意一行跳到对应详解。</p>
+    <div class="ledger">
+      <a class="lrow" href="#s31"><span class="ln">3.1</span><span class="lt">登录与连接诊断</span><span class="lv">凭据加密保存（DPAPI），证书一键安装，连不上时给出中文诊断报告</span></a>
+      <a class="lrow" href="#s32"><span class="ln">3.2</span><span class="lt">新建 Topic / Map</span><span class="lv">本地 XML 目录整批导入，或从 TXT/CSV/Markdown 提取标题批量建空壳</span></a>
+      <a class="lrow" href="#s33"><span class="ln">3.3</span><span class="lt">批量导入图片</span><span class="lv">整目录上传、分批落点、GUID 自动回读，重名自动跳过/覆盖</span></a>
+      <a class="lrow" href="#s35"><span class="ln">3.5</span><span class="lt">DTD 自动修复</span><span class="lv">上传前自动修正常见 DTD 违规，修不了时报错翻译成中文并给行号</span></a>
+      <a class="lrow" href="#s36"><span class="ln">3.6</span><span class="lt">挂接与聚合</span><span class="lv">Topic 按层级挂进 Map，自动补发布聚合属性，已存在的对象也参与挂接</span></a>
+      <a class="lrow" href="#s38"><span class="ln">3.8</span><span class="lt">搭建 Pub</span><span class="lv">需求分析表（xlsx）批量搭建整本 Pub，支持更新对比搭建</span></a>
+      <a class="lrow" href="#s39"><span class="ln">3.9</span><span class="lt">导出 Pub</span><span class="lv">内容树清单、Topic/图片批量导出、断链检查与一键替换</span></a>
+      <a class="lrow" href="#s310"><span class="ln">3.10</span><span class="lt">任务队列</span><span class="lv">两段式预检/执行，失败可重试，每次运行留诊断日志</span></a>
+    </div>
+  </section>
+
+  <!-- 三、功能详解 -->
+  <section class="sheet">
+    <span class="holes"><i></i><i></i><i></i></span>
+    <div class="sec-head"><span class="sec-no">三</span><h2 class="serif">功能详解</h2></div>
+    <p class="sec-lede">十个小节，对应工具里的十个工作面。带装订孔的画框是界面截图的位置，后续替换为真实截图。</p>
+
+    <h3 id="s31">3.1　登录与连接</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：登录页<span class="mono">screenshots/01-login.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <ul>
+      <li><strong>凭据加密保存</strong>：账号密码用 Windows DPAPI 加密落盘，密文绑定本机当前用户，拷贝到别的机器也无法解密；不再有明文密码躺在配置文件里</li>
+      <li><strong>服务器地址可配置</strong>：默认 KC 入口自动填好，多环境可切换</li>
+      <li><strong>根证书一键安装</strong>：首次使用点一下，企业根证书自动进受信任存储</li>
+      <li><strong>连接失败诊断</strong>：连不上时自动做三级探测（标准校验 → 放行证书校验 → ISHRemote 证书开关），输出中文诊断报告，告诉你问题出在网络、证书还是账号</li>
+    </ul>
+
+    <h3 id="s32">3.2　新建 Topic / Map</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：新建 Topic 页<span class="mono">screenshots/02-topic.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <p><strong>两种来源，随你选择：</strong></p>
+    <ul>
+      <li><strong>本地 XML 目录</strong>：递归扫描整个目录，按根元素自动判定类型（Concept / Task / Reference / Map），一批全建</li>
+      <li><strong>标题清单</strong>：TXT / CSV / Markdown 粘贴进来，用内置最小模板批量建空壳 Topic</li>
+    </ul>
+    <p><strong>细节体验：</strong></p>
+    <ul>
+      <li>同名对象策略可选：<strong>跳过</strong>（引用现有对象）或 <strong>覆盖</strong>（提交新版本）</li>
+      <li>任务名称按第一个文件命名，重试时自动恢复参数，不用重新填</li>
+      <li>混建支持：同一批里 Concept/Task/Reference 混着来，逐个指定</li>
+      <li>建成后立即回读核对（数量、语言、GUID），结果清单每个对象一行</li>
+    </ul>
+
+    <h3 id="s33">3.3　批量导入图片（批次落点）</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：导入图片 + 批次设置<span class="mono">screenshots/03-images.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <ul>
+      <li><strong>整目录上传</strong>：递归扫描，自动建 <code>Images</code> 目录，分辨率/语言/状态一键设定</li>
+      <li><strong>批次落点</strong>：可以给<strong>每一张图单独指定落点</strong>——比如 10 张图里挑 3 张设成「批次 1」传到目录 A，其余传到目录 B，一次任务全搞定</li>
+      <li><strong>GUID 自动回读</strong>：上传完成自动回读每个图片的逻辑 ID，结果面板逐张展示，可直接复制</li>
+      <li><strong>重复智能处理</strong>：同名图片自动跳过并显示现有 GUID，或选择覆盖更新</li>
+    </ul>
+
+    <h3 id="s34">3.4　落点与目录规则（自动建目录）</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：落点选择<span class="mono">screenshots/04-folder.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <p>选一个普通目录当落点，工具自动往下补一层正确类型的子目录：</p>
+    <table>
+      <thead><tr><th>你导入的东西</th><th>自动使用/创建的子目录</th><th>KC 文件夹类型</th></tr></thead>
+      <tbody>
+        <tr><td>图片</td><td><span class="mono">Images</span></td><td><span class="mono">ISHIllustration</span></td></tr>
+        <tr><td>Topic</td><td><span class="mono">Topics</span></td><td><span class="mono">ISHModule</span></td></tr>
+        <tr><td>Map</td><td><span class="mono">Maps</span></td><td><span class="mono">ISHMasterDoc</span></td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>有 <code>Images</code>/<code>Topics</code>/<code>Maps</code> 就直接导入里面，<strong>没有就自动创建</strong>——落点选错类型（如普通容器 ISHNone）也能跑通</li>
+      <li><strong>绝不误选</strong>其他同类型的业务文件夹（比如已有的内容目录），只认固定名</li>
+      <li>红线：<strong>不删、不移动</strong>任何 KC 对象；唯一的「改」是挂接，且改前强制备份</li>
+    </ul>
+
+    <h3 id="s35">3.5　DTD 自动修复（上传前兜底）</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：DTD 修复日志<span class="mono">screenshots/05-dtd.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <p>严格 DTD 校验（-227）是 Topic 导入失败的头号原因。工具在上传前自动清洗：</p>
+    <ul>
+      <li><strong>taskbody 顶层</strong>：<code>fig</code>/<code>note</code> 等非法直挂块元素自动包进合法容器（<code>context</code>/<code>example</code>），并按 DTD 顺序排布</li>
+      <li><strong>step / substep 内部</strong>：<code>cmd</code> 强制置首、<code>info</code> 归位合并、零散块并入 <code>info</code>，递归下钻任意嵌套深度</li>
+      <li><strong>shortdesc</strong>：<code>cite</code> 等内联违规元素自动降级为 <code>ph</code>（属性保留），正文里的合法元素不动</li>
+      <li><strong>自闭合空节</strong>（<code>&lt;context/&gt;</code> 等）原样保留，不会被错误二次包装</li>
+    </ul>
+    <p><strong>修不了时，报错说人话：</strong></p>
+    <pre><span class="r">DTD 校验失败</span>：fig（第 43 行）不能直接放在 taskbody 下，
+该位置只允许：prereq、context、steps、result、example、postreq</pre>
+    <p>元素名 + 行号 + 允许列表，一眼定位。每次修复都在日志里留痕（修复了多少处、什么类型）。</p>
+
+    <h3 id="s36">3.6　挂接与聚合（Topic → Map）</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：挂接顺序面板<span class="mono">screenshots/06-attach.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <ul>
+      <li><strong>层级挂接</strong>：在「挂接顺序与类型」列表里拖动调整顺序和层级，写进 Map 时按层级嵌套成父子 <code>topicref</code></li>
+      <li><strong>发布聚合</strong>：有子级的父级自动加 <code>chunk="to-content"</code>，子级自动加 <code>toc="no"</code>——KC 发布时子 Topic 自动合并进父 Topic 输出，不用再手工补属性</li>
+      <li><strong>已存在的 Topic 也参与</strong>：上次已上传过的同名 Topic（本次跳过）会直接引用现有对象参与挂接和聚合，父级保留原位、子级插进它的 <code>topicref</code> 内部；如果它在 Map 里的旧位置不符合本次层级，会自动<strong>移到新位置</strong></li>
+      <li><strong>聚合组颜色</strong>：多组聚合用不同颜色标识（8 色调色盘），行左侧色条 + 「聚合」标签，一眼看清哪几行是一组</li>
+      <li><strong>全选</strong>：挂接列表一键全选，批量操作不用一个个点</li>
+      <li><strong>安全兜底</strong>：改 Map 前强制备份原 XML，写完自动回读校验 topicref 数量；要移动的旧引用里嵌着计划外内容时，宁可重复引用也不弄丢手工结构</li>
+    </ul>
+    <p><strong>聚合组在列表里长这样</strong>（色条 + 标签，同组同色）：</p>
+    <div class="agg">
+      <div class="agg-row"><span class="agg-bar" style="background:#3E6B4F"></span><span class="agg-tag" style="color:#3E6B4F">聚合</span><span>父级 Topic（有子级）</span><span class="mono">chunk="to-content"</span></div>
+      <div class="agg-row"><span class="agg-bar" style="background:#3E6B4F"></span><span class="agg-tag" style="color:#3E6B4F">聚合</span><span>子级 Topic</span><span class="mono">toc="no"</span></div>
+      <div class="agg-row"><span class="agg-bar" style="background:#54677A"></span><span class="agg-tag" style="color:#54677A">聚合</span><span>另一组父级 Topic</span><span class="mono">chunk="to-content"</span></div>
+      <div class="agg-row"><span class="agg-bar" style="background:#54677A"></span><span class="agg-tag" style="color:#54677A">聚合</span><span>另一组子级 Topic</span><span class="mono">toc="no"</span></div>
+    </div>
+
+    <h3 id="s37">3.7　GUID / 落点面板</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：任务详情 GUID 面板<span class="mono">screenshots/07-guid.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <ul>
+      <li>每个任务详情页都有 <strong>GUID / 落点面板</strong>：图片显示「N 张」，Topic/Map 显示「N 项」</li>
+      <li>超过 6 条自动折叠，单击展开，长清单不再刷屏</li>
+      <li>跳过的项也显示（附现有对象 GUID 和原因），<strong>结果清单不再缺项</strong></li>
+      <li>每行可直接复制 GUID，后续挂接/写文档直接用</li>
+    </ul>
+    <div class="guidbox">
+      <div class="guid-head"><span>GUID / 落点面板</span><span class="mono">图片 · 共 N 张</span></div>
+      <div class="guid-row"><span class="st ok"><i></i>已上传</span><span>本次新建的图片</span><span class="mono">回读逻辑 ID · 可复制</span></div>
+      <div class="guid-row"><span class="st skip"><i></i>已跳过</span><span>同名图片（引用现有对象）</span><span class="mono">现有对象 GUID · 附跳过原因</span></div>
+    </div>
+
+    <h3 id="s38">3.8　搭建 Pub（需求分析表驱动）</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：搭建 Pub<span class="mono">screenshots/08-pub.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <ul>
+      <li><strong>从需求分析表（xlsx）一键搭建整本 Pub</strong>：自动建 Map + 全部章节 Topic + 图片 + Publication，落点四类目录各自可指定</li>
+      <li><strong>更新搭建</strong>：和上一版 Pub 逐行对比，自动填更新类型（复用/新版本/新分支/删除）</li>
+      <li>框架图支持手工调整后再执行（骨架以调整结果为准）</li>
+      <li>Hikvision 页签必填项（产品版本/产品线/分辨率/项目经理等）界面直填</li>
+    </ul>
+
+    <h3 id="s39">3.9　管理 Pub / 导出 Pub</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：导出 Pub<span class="mono">screenshots/09-export.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <p><strong>管理 Pub：</strong></p>
+    <ul>
+      <li>发布输出一键新建/切换，主 Map 引用自动写入</li>
+      <li>新建对象为 Draft 状态时的发布流转提醒（哪些要先走工作流）</li>
+    </ul>
+    <p><strong>导出 Pub：</strong></p>
+    <ul>
+      <li>内容树清单（含版本对比基线）、Topic XML、图片批量导出</li>
+      <li><strong>断链检查</strong>：扫描 Pub 内全部 Topic 超链接，回报断链清单</li>
+      <li><strong>断链替换</strong>：旧 GUID → 新 GUID 一键替换并提交新版本</li>
+      <li>反向生成需求分析表（导出结果可以直接再当搭建输入，形成闭环）</li>
+    </ul>
+
+    <h3 id="s310">3.10　任务队列与可观测性</h3>
+    <div class="frame">
+      <span class="holes"><i></i><i></i><i></i></span>
+      <div class="cap">截图：任务列表<span class="mono">screenshots/10-tasks.png</span></div>
+      <div class="stage"></div>
+    </div>
+    <ul>
+      <li><strong>两段式</strong>：先预检（只读）看清楚将创建/跳过/阻塞哪些，确认后才执行</li>
+      <li><strong>失败可重试</strong>：参数自动恢复，不用重新填一遍</li>
+      <li><strong>每次运行留痕</strong>：<code>run-logs</code> 里记录完整参数（密码打码）+ 逐条执行日志；滚动台账 CSV 记录每次真实写入</li>
+      <li><strong>失败原因精炼</strong>：英文堆栈自动提炼成中文一句（取原因、剥堆栈、限长度），DTD 错误带元素与行号</li>
+      <li><strong>渲染层异常捕获</strong>：界面万一白屏，异常自动落日志，拿报错直接修，不再靠猜</li>
+    </ul>
+  </section>
+
+  <!-- 四、典型工作流 -->
+  <section class="sheet">
+    <span class="holes"><i></i><i></i><i></i></span>
+    <div class="sec-head"><span class="sec-no">四</span><h2>典型工作流</h2></div>
+    <p class="sec-lede">从登录到出 Pub，一条线走完。</p>
+    <div class="flowsteps">
+      <div class="fstep"><span class="fn">1</span><span class="ft">登录 KC</span><span class="fd">凭据记住，下次免输入</span></div>
+      <div class="fstep"><span class="fn">2</span><span class="ft">导入图片</span><span class="fd">批次落点 → 自动建 Images → GUID 回读</span></div>
+      <div class="fstep"><span class="fn">3</span><span class="ft">导入 Topic</span><span class="fd">XML 目录 → DTD 自动修复 → 建 Topics</span></div>
+      <div class="fstep"><span class="fn">4</span><span class="ft">挂接聚合</span><span class="fd">层级排好 → chunk/toc 自动补 → Map 写入带备份</span></div>
+      <div class="fstep"><span class="fn">5</span><span class="ft">搭建/导出 Pub</span><span class="fd">需求表搭建 → 断链检查 → 清单导出</span></div>
+    </div>
+  </section>
+
+  <!-- 五、安全与红线 -->
+  <section class="sheet">
+    <span class="holes"><i></i><i></i><i></i></span>
+    <div class="sec-head"><span class="sec-no">五</span><h2>安全与红线</h2></div>
+    <ul class="redline" style="list-style:disc; padding-top:14px;">
+      <li><strong>不删、不移动</strong>任何 KC 对象——只新增与挂接</li>
+      <li>挂接前 Map <strong>强制备份</strong>到本地 <code>backup/</code> 目录，写完<strong>回读校验</strong></li>
+      <li>脚本层 <strong>AST 自审白名单</strong>：只允许 17 个已授权 KC API，任何未授权调用直接中止</li>
+      <li>密码<strong>不走命令行</strong>（同机进程不可见），走 stdin 传递且不在日志中出现</li>
+      <li>凭据 DPAPI 加密落盘，绑本机本用户</li>
+    </ul>
+  </section>
+
+  <!-- 六、安装与启动 -->
+  <section class="sheet">
+    <span class="holes"><i></i><i></i><i></i></span>
+    <div class="sec-head"><span class="sec-no">六</span><h2>安装与启动</h2></div>
+    <ol class="steps">
+      <li>双击 <code>KC-BatchBuilder-1.0.0-win-x64-setup.exe</code></li>
+      <li>选择安装目录（默认用户目录）→ 下一步 → 完成，桌面和开始菜单自动创建快捷方式</li>
+      <li>首次启动：填 KC 账号密码（可勾选记住）→ 如提示证书问题，点「安装根证书」→ 登录</li>
+      <li>卸载：控制面板或开始菜单「Uninstall KC 批量建库工具」</li>
+    </ol>
+    <p class="env"><strong>环境要求</strong>：Windows 10/11 x64；能访问 KC 服务；无需预装任何运行库。</p>
+  </section>
+
+  <!-- 七、常见问题 -->
+  <section class="sheet">
+    <span class="holes"><i></i><i></i><i></i></span>
+    <div class="sec-head"><span class="sec-no">七</span><h2>常见问题</h2></div>
+    <details>
+      <summary>DTD 校验还是失败了怎么办？</summary>
+      <div class="a">看报错里的元素名和行号，那是自动修复覆盖不到的结构；把报错发给维护者可以继续扩充修复规则。日志里会显示本次自动修复了多少处。</div>
+    </details>
+    <details>
+      <summary>落点选错了会怎样？</summary>
+      <div class="a">选成普通容器也能跑：工具自动在其下用固定名（<code>Images</code>/<code>Topics</code>/<code>Maps</code>）补建正确类型的子目录再导入。已有同名对象按策略跳过/覆盖，不会重复建。</div>
+    </details>
+    <details>
+      <summary>重复运行同一批会怎样？</summary>
+      <div class="a">同名对象默认跳过并引用现有对象；配合挂接可以随时把「上次没挂的」补挂到 Map，已挂过的不会重复出现。</div>
+    </details>
+    <details>
+      <summary>为什么提示要先把 Topic 转 Released？</summary>
+      <div class="a">KC 发布要求对象先走工作流到 Released 状态（API 不允许 Draft 直跳），发布前在 KC 界面流转一下即可——工具会在日志里提醒你。</div>
+    </details>
+    <details>
+      <summary>想给新环境用，服务器地址不同？</summary>
+      <div class="a">登录页直接改服务器地址即可；本安装包默认地址为占位符 <code>https://kc.example.com/ISHWS/</code>，首次使用请填写真实地址。</div>
+    </details>
+  </section>
+
+  <footer>
+    <p class="sign">KC 批量建库工具 · 让内容建库回归内容本身。</p>
+    <p class="fmeta">V1.0.0 · Windows x64 · KC-BatchBuilder-1.0.0-win-x64-setup.exe</p>
+  </footer>
+
+</div>
+<script>
+  // 首屏竖线波形：等距细竖线，线长随两道包络起伏
+  (function () {
+    var svg = document.getElementById('wave');
+    if (!svg) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    function draw() {
+      var w = svg.parentElement.clientWidth || 920;
+      var h = svg.parentElement.clientHeight || 420;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      var gap = 14, base = h - 6;
+      for (var x = 7; x < w; x += gap) {
+        var t = x / w;
+        var env = Math.pow(Math.sin(t * Math.PI), 1.4) * 0.72
+                + Math.pow(Math.sin(t * Math.PI * 2.6 + 0.7), 2) * 0.28;
+        var len = 14 + env * (h * 0.52) + Math.sin(x * 0.11) * 5;
+        var ln = document.createElementNS(NS, 'line');
+        ln.setAttribute('x1', x); ln.setAttribute('x2', x);
+        ln.setAttribute('y1', base - len); ln.setAttribute('y2', base);
+        ln.setAttribute('stroke', '#7d8b84'); ln.setAttribute('stroke-width', '1');
+        ln.setAttribute('opacity', '0.4');
+        svg.appendChild(ln);
+      }
+    }
+    draw();
+    var t;
+    window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(draw, 150); });
+  })();
+</script>
+</body>
+</html>
